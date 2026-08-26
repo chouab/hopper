@@ -1,4 +1,4 @@
-# Tunnel Manager
+# Hopper
 
 Petit service Python (Flask) avec interface web pour activer/arrêter des
 lignes de commande arbitraires (tunnels SSH, proxies SOCKS, scripts...),
