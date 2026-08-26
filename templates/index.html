@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel Manager</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b6fe0'/%3E%3Ccircle cx='10' cy='16' r='4' fill='white'/%3E%3Ccircle cx='22' cy='16' r='4' fill='white'/%3E%3Cpath d='M10 16h12' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --border: #dde1e7;
+    --text: #1b1f27; --muted: #6b7280; --accent: #3b6fe0; --accent-2: #2c58c0;
+    --ok: #1f9d5c; --off: #b0b6c0; --danger: #d64545; --danger-2: #b23838;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-size: 18px; margin:0; font-weight:600; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top:2px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom: 0; }
+  .tab {
+    padding: 9px 16px; border-radius: 8px 8px 0 0; cursor:pointer; color: var(--muted);
+    font-size: 13px; border: 1px solid transparent; border-bottom: none; user-select:none;
+  }
+  .tab.active { background: var(--panel); color: var(--text); border-color: var(--border); font-weight:600; }
+  .tab-new { padding: 9px 12px; color: var(--muted); font-size: 16px; cursor:pointer; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 16px; margin-top:-1px; }
+  .item {
+    display:flex; align-items:center; gap:12px; padding: 12px; border: 1px solid var(--border);
+    background: var(--panel-2); border-radius: 8px; margin-bottom:10px;
+  }
+  .item .dot { width:9px; height:9px; border-radius:50%; background:var(--off); flex:none; }
+  .item .dot.on { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .item .info { flex:1; min-width:0; }
+  .item .name { font-size:14px; font-weight:600; }
+  .item .cmd { font-size:12px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .meta { font-size: 11px; color: var(--muted); margin-top:2px; }
+  .item .actions { display:flex; gap:6px; flex:none; }
+  button { border:none; border-radius:6px; padding:7px 12px; font-size:12px; cursor:pointer; font-weight:500; }
+  .btn-start { background: var(--accent); color:white; }
+  .btn-start:hover { background: var(--accent-2); }
+  .btn-stop { background: var(--danger); color:white; }
+  .btn-stop:hover { background: var(--danger-2); }
+  .btn-ghost { background: transparent; color: var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: #b7bdc8; }
+  .empty { color: var(--muted); font-size: 13px; padding: 20px; text-align:center; }
+  .add-row { margin-top: 8px; }
+  .add-form { display:none; gap:8px; margin-top:12px; padding:12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; flex-wrap:wrap; }
+  .add-form.open { display:flex; }
+  .add-form input[type=text] { flex:1; min-width:160px; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:6px; font-size:13px; }
+  .add-form input[type=text].cmd-input { font-family: ui-monospace, Menlo, Consolas, monospace; flex:2; }
+  .add-form label { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .checkbox-label { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .logs-box { display:none; margin-top:10px; background:#f7f8fa; border:1px solid var(--border); border-radius:6px; padding:10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:11px; white-space:pre-wrap; max-height:260px; overflow:auto; color:#2a2f3a; }
+  .logs-box.open { display:block; }
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); align-items:center; justify-content:center; z-index:50; }
+  .modal-bg.open { display:flex; }
+  .modal { background: var(--panel); border:1px solid var(--border); border-radius:10px; padding:20px; width: 320px; }
+  .modal h3 { margin:0 0 12px; font-size:15px; }
+  .modal input { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:9px 10px; border-radius:6px; font-size:13px; margin-bottom:12px; }
+  .modal .row { display:flex; gap:8px; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Persannal Manager</h1>
+    <div class="sub">Tunnels SSH, proxies SOCKS et scripts.</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<div class="modal-bg" id="modal-cat">
+  <div class="modal">
+    <h3>Nouvelle rubrique</h3>
+    <input type="text" id="new-cat-name" placeholder="ex: proxies">
+    <div class="row">
+      <button class="btn-ghost" onclick="closeCatModal()">Annuler</button>
+      <button class="btn-start" onclick="submitNewCategory()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { categories: {} };
+let activeTab = null;
+let addFormOpen = false;
+let fetchInFlight = false;
+let fetchQueued = false;
+let stateVersion = 0;
+
+async function fetchState() {
+  if (fetchInFlight) { fetchQueued = true; return; }
+  fetchInFlight = true;
+  try {
+    do {
+      fetchQueued = false;
+      const token = ++stateVersion;
+      const res = await fetch('/api/state');
+      const newState = await res.json();
+      // ignore this response if a more recent state (poll or action) already landed
+      if (token === stateVersion) applyState(newState);
+    } while (fetchQueued);
+  } finally {
+    fetchInFlight = false;
+  }
+}
+
+// True if the set/order of categories or item ids differs — i.e. the DOM
+// needs to be rebuilt rather than just having its status fields patched.
+function hasStructureChanged(oldState, newState) {
+  const oldCats = Object.keys(oldState.categories || {});
+  const newCats = Object.keys(newState.categories || {});
+  if (oldCats.length !== newCats.length || oldCats.some((c, i) => c !== newCats[i])) return true;
+  for (const cat of newCats) {
+    const oldIds = (oldState.categories[cat] || []).map(i => i.id);
+    const newIds = (newState.categories[cat] || []).map(i => i.id);
+    if (oldIds.length !== newIds.length || oldIds.some((id, i) => id !== newIds[i])) return true;
+  }
+  return false;
+}
+
+function applyState(newState) {
+  stateVersion++; // any older /api/state fetch still in flight is now stale
+  const structureChanged = hasStructureChanged(state, newState);
+  state = newState;
+  const cats = Object.keys(state.categories);
+  if (!activeTab || !cats.includes(activeTab)) activeTab = cats[0] || null;
+  if (structureChanged) render(); else updateItemStatuses();
+}
+
+function render() {
+  // preserve focus/caret and any open-but-unsaved add-form input across a rebuild
+  const active = document.activeElement;
+  const focusedId = active && active.id;
+  const selStart = (focusedId && 'selectionStart' in active) ? active.selectionStart : null;
+  const selEnd = (focusedId && 'selectionEnd' in active) ? active.selectionEnd : null;
+
+  const prevName = document.getElementById('new-name');
+  const prevCmd = document.getElementById('new-cmd');
+  const prevAutostart = document.getElementById('new-autostart');
+  const savedName = prevName ? prevName.value : '';
+  const savedCmd = prevCmd ? prevCmd.value : '';
+  const savedAutostart = prevAutostart ? prevAutostart.checked : false;
+
+  const tabsEl = document.getElementById('tabs');
+  const cats = Object.keys(state.categories);
+  tabsEl.innerHTML = cats.map(c =>
+    `<div class="tab ${c===activeTab?'active':''}" onclick="selectTab('${escapeAttr(c)}')">${escapeHtml(c)}</div>`
+  ).join('') + `<div class="tab-new" title="Nouvelle rubrique" onclick="openCatModal()">+</div>`;
+
+  const panelEl = document.getElementById('panel');
+  if (!activeTab) { panelEl.innerHTML = '<div class="empty">Aucune rubrique. Crée-en une avec le +</div>'; return; }
+
+  const items = state.categories[activeTab] || [];
+  let html = '';
+  if (items.length === 0) {
+    html += `<div class="empty">Aucune commande dans "${escapeHtml(activeTab)}"</div>`;
+  } else {
+    html += items.map(itemHtml).join('');
+  }
+  html += `
+    <div class="add-row">
+      <button class="btn-ghost" onclick="toggleAddForm()">+ Ajouter une commande</button>
+      <button class="btn-ghost" onclick="removeCategory()">Supprimer cette rubrique</button>
+    </div>
+    <div class="add-form ${addFormOpen ? 'open' : ''}" id="add-form">
+      <input type="text" id="new-name" placeholder="Nom (ex: Tunnel prod)">
+      <input type="text" class="cmd-input" id="new-cmd" placeholder="Commande (ex: ssh -N -D 1080 user@host)">
+      <label class="checkbox-label"><input type="checkbox" id="new-autostart"> démarrage auto</label>
+      <button class="btn-start" onclick="submitNewItem()">Ajouter</button>
+    </div>
+  `;
+  panelEl.innerHTML = html;
+
+  document.getElementById('new-name').value = savedName;
+  document.getElementById('new-cmd').value = savedCmd;
+  document.getElementById('new-autostart').checked = savedAutostart;
+
+  if (focusedId) {
+    const el = document.getElementById(focusedId);
+    if (el) {
+      el.focus();
+      if (selStart !== null && selEnd !== null && 'setSelectionRange' in el) {
+        try { el.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    }
+  }
+}
+
+function itemMeta(item) {
+  return item.running
+    ? `en cours — pid ${item.pid}`
+    : (item.last_exit_code !== null && item.last_exit_code !== undefined
+        ? `arrêté (code ${item.last_exit_code})`
+        : 'arrêté');
+}
+
+function itemHtml(item) {
+  return `
+    <div class="item" id="item-${item.id}">
+      <div class="${item.running ? 'dot on' : 'dot'}"></div>
+      <div class="info">
+        <div class="name">${escapeHtml(item.name)} ${item.autostart ? '<span style="color:var(--muted);font-weight:400;">· auto</span>' : ''}</div>
+        <div class="cmd">${escapeHtml(item.command)}</div>
+        <div class="meta">${itemMeta(item)}</div>
+        <div class="logs-box" id="logs-${item.id}"></div>
+      </div>
+      <div class="actions">
+        ${item.running
+          ? `<button class="btn-stop" id="action-btn-${item.id}" onclick="stopItem('${item.id}')">Arrêter</button>`
+          : `<button class="btn-start" id="action-btn-${item.id}" onclick="startItem('${item.id}')">Activer</button>`}
+        <button class="btn-ghost" onclick="toggleLogs('${item.id}')">Logs</button>
+        <button class="btn-ghost" onclick="deleteItem('${item.id}', '${escapeAttr(item.name)}')">Suppr.</button>
+      </div>
+    </div>
+  `;
+}
+
+// Called on every poll when the item set hasn't changed: patches status
+// fields in place instead of rebuilding the DOM, so focus, open log boxes
+// and their scroll position are never disturbed.
+function updateItemStatuses() {
+  if (!activeTab) return;
+  const items = state.categories[activeTab] || [];
+  for (const item of items) {
+    const el = document.getElementById(`item-${item.id}`);
+    if (!el) continue;
+    const dot = el.querySelector('.dot');
+    if (dot) dot.className = item.running ? 'dot on' : 'dot';
+    const meta = el.querySelector('.meta');
+    if (meta) meta.textContent = itemMeta(item);
+    const btn = document.getElementById(`action-btn-${item.id}`);
+    if (btn) {
+      if (item.running) {
+        btn.className = 'btn-stop';
+        btn.textContent = 'Arrêter';
+        btn.setAttribute('onclick', `stopItem('${item.id}')`);
+      } else {
+        btn.className = 'btn-start';
+        btn.textContent = 'Activer';
+        btn.setAttribute('onclick', `startItem('${item.id}')`);
+      }
+    }
+  }
+}
+
+function selectTab(c) { activeTab = c; addFormOpen = false; render(); }
+
+function toggleAddForm() {
+  addFormOpen = !addFormOpen;
+  document.getElementById('add-form').classList.toggle('open', addFormOpen);
+}
+
+async function submitNewItem() {
+  const name = document.getElementById('new-name').value.trim();
+  const command = document.getElementById('new-cmd').value.trim();
+  const autostart = document.getElementById('new-autostart').checked;
+  if (!name || !command) { alert('Nom et commande requis'); return; }
+  const res = await fetch(`/api/categories/${encodeURIComponent(activeTab)}/items`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name, command, autostart})
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  addFormOpen = false;
+  applyState(data);
+}
+
+async function deleteItem(id, name) {
+  if (!confirm(`Supprimer "${name}" ? (le processus sera arrêté s'il tourne)`)) return;
+  const res = await fetch(`/api/items/${id}`, { method: 'DELETE' });
+  applyState(await res.json());
+}
+
+async function startItem(id) {
+  const res = await fetch(`/api/items/${id}/start`, { method: 'POST' });
+  const data = await res.json();
+  applyState(data.state);
+}
+
+async function stopItem(id) {
+  const res = await fetch(`/api/items/${id}/stop`, { method: 'POST' });
+  const data = await res.json();
+  applyState(data.state);
+}
+
+async function toggleLogs(id) {
+  const box = document.getElementById(`logs-${id}`);
+  const open = box.classList.toggle('open');
+  if (open) {
+    const res = await fetch(`/api/items/${id}/logs?n=200`);
+    const data = await res.json();
+    box.textContent = data.logs || '(aucun log)';
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+async function removeCategory() {
+  if (!activeTab) return;
+  if (!confirm(`Supprimer la rubrique "${activeTab}" et toutes ses commandes ?`)) return;
+  const res = await fetch(`/api/categories/${encodeURIComponent(activeTab)}`, { method: 'DELETE' });
+  activeTab = null;
+  applyState(await res.json());
+}
+
+function openCatModal() { document.getElementById('modal-cat').classList.add('open'); }
+function closeCatModal() {
+  document.getElementById('modal-cat').classList.remove('open');
+  document.getElementById('new-cat-name').value = '';
+}
+async function submitNewCategory() {
+  const name = document.getElementById('new-cat-name').value.trim();
+  if (!name) return;
+  const res = await fetch('/api/categories', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name})
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  activeTab = name;
+  closeCatModal();
+  applyState(data);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "\\'"); }
+
+fetchState();
+setInterval(fetchState, 4000);
+</script>
+</body>
+</html>

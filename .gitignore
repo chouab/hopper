@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtualenv
+venv/
+
+# Config réelle (contient les commandes/hosts) — garder config.example.json comme template
+config.json
+
+# Logs et état runtime
+logs/

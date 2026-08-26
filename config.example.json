@@ -1,0 +1,26 @@
+{
+  "categories": {
+    "1. Tunnels": [
+      {
+        "id": "a1b2c3d4",
+        "name": "SOCKS proxy - bastion prod",
+        "command": "ssh -N -D 1080 -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes user@bastion.example.com",
+        "autostart": false
+      },
+      {
+        "id": "e5f6a7b8",
+        "name": "Tunnel port DB",
+        "command": "ssh -N -L 5433:db-internal:5432 user@jump.example.com",
+        "autostart": false
+      }
+    ],
+    "2. Scripts": [
+      {
+        "id": "9a8b7c6d",
+        "name": "Sync watcher",
+        "command": "/home/user/scripts/sync-watch.sh",
+        "autostart": false
+      }
+    ]
+  }
+}

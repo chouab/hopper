@@ -1,0 +1,33 @@
+[Unit]
+Description=Tunnel Manager - gestion de tunnels SSH / proxies / scripts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# install.sh remplace ces valeurs automatiquement. Pour une install manuelle,
+# adapte User/Group à ton compte (celui qui a les clés SSH et l'agent) et
+# WorkingDirectory à l'emplacement d'installation.
+User=__USER__
+Group=__GROUP__
+WorkingDirectory=/opt/tunnel-manager
+Environment=TUNNEL_MANAGER_CONFIG=/opt/tunnel-manager/config.json
+Environment=TUNNEL_MANAGER_LOG_DIR=/opt/tunnel-manager/logs
+Environment=TUNNEL_MANAGER_HOST=127.0.0.1
+Environment=TUNNEL_MANAGER_PORT=8765
+
+# Décommente si tes tunnels doivent utiliser un ssh-agent existant :
+# Environment=SSH_AUTH_SOCK=/run/user/1000/keyring/ssh
+ExecStart=/opt/tunnel-manager/venv/bin/python /opt/tunnel-manager/app.py
+Restart=on-failure
+RestartSec=3
+
+#Tuer tous les process enfant à la sortie
+#KillMode=control-goup
+
+#Laisser les tunnels ouverts et redémarrer l'UI
+KillMode=process
+
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
